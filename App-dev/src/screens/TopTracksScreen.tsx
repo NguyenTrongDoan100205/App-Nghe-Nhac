@@ -1,5 +1,5 @@
 import React from 'react';
-import { 
+import {
   View, Text, ScrollView, TouchableOpacity, Image,
   SafeAreaView, StyleSheet, Dimensions, TextInput, StatusBar, LayoutAnimation
 } from 'react-native';
@@ -9,7 +9,7 @@ import { styles } from '../styles';
 import { AppFooter } from '../components/AppFooter';
 import { TopNavBar } from '../components/TopNavBar';
 
-const TopTracksScreen = ({ 
+const TopTracksScreen = ({
   audio, isMenuOpen, toggleMenu, activeTab, tabs, currentUser, handleTabPress, toggleHeart, likedSongs, setCurrentScreen,
   handleBack,
   currentScreen, handleLogout, handleOpenAuth, handleOpenSearch, playCounts,
@@ -17,16 +17,16 @@ const TopTracksScreen = ({
 }: any) => {
 
   const { handlePlayTrack } = audio;
-  
+
   // Sắp xếp bài hát theo lượt nghe thực tế
   const topTracks = [...(dynamicPlaylist || [])].sort((a, b) => {
-      return (playCounts?.[b.id] || 0) - (playCounts?.[a.id] || 0);
+    return (playCounts?.[b.id] || 0) - (playCounts?.[a.id] || 0);
   }).slice(0, 15);
 
   const navigateToPlayer = (trackId: string) => {
     // Find the current index in playlist
     const index = (dynamicPlaylist || []).findIndex((t: any) => t.id === trackId);
-    if(index !== -1) {
+    if (index !== -1) {
       handlePlayTrack(index);
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setCurrentScreen('player');
@@ -38,7 +38,7 @@ const TopTracksScreen = ({
       <StatusBar barStyle="light-content" />
 
       {/* --- Header Đồng Bộ --- */}
-      <TopNavBar setCurrentScreen={setCurrentScreen} handleBack={handleBack} currentScreen={currentScreen} 
+      <TopNavBar setCurrentScreen={setCurrentScreen} handleBack={handleBack} currentScreen={currentScreen}
         handleOpenSearch={handleOpenSearch}
         currentUser={currentUser}
         handleLogout={handleLogout}
@@ -50,22 +50,35 @@ const TopTracksScreen = ({
 
 
       <View style={{ flex: 1 }}>
-        {/* --- Menu Overlay Đồng Bộ --- */}
         {isMenuOpen && (
           <View style={styles.verticalMenuContainer}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {tabs.map((tab: string) => {
                 const isActive = activeTab === tab;
+                
+                let iconName: any = "radio-button-off";
+                switch (tab) {
+                  case 'Discover': iconName = isActive ? 'compass' : 'compass-outline'; break;
+                  case 'Albums': iconName = isActive ? 'albums' : 'albums-outline'; break;
+                  case 'Artist': iconName = isActive ? 'person' : 'person-outline'; break;
+                  case 'Genre': iconName = isActive ? 'musical-notes' : 'musical-notes-outline'; break;
+                  case 'Top Tracks': iconName = isActive ? 'flame' : 'flame-outline'; break;
+                  case 'Download': iconName = isActive ? 'cloud-download' : 'cloud-download-outline'; break;
+                  case 'Favourites': iconName = isActive ? 'heart' : 'heart-outline'; break;
+                  case 'History': iconName = isActive ? 'time' : 'time-outline'; break;
+                  default: iconName = isActive ? 'radio-button-on' : 'radio-button-off';
+                }
+
                 return (
-                  <TouchableOpacity 
-                    key={tab} 
-                    onPress={() => handleTabPress(tab)} 
+                  <TouchableOpacity
+                    key={tab}
+                    onPress={() => handleTabPress(tab)}
                     style={[styles.verticalTabItem, isActive && styles.verticalTabActive]}
                   >
-                    <Ionicons 
-                      name={isActive ? "radio-button-on" : "radio-button-off"} 
-                      size={18} 
-                      color={isActive ? "#0CD2D1" : "#6E7480"} 
+                    <Ionicons
+                      name={iconName}
+                      size={20}
+                      color={isActive ? "#0CD2D1" : "#8E97A6"}
                       style={{ marginRight: 15 }}
                     />
                     <Text style={[styles.verticalTabText, isActive && styles.verticalTabTextActive]}>
@@ -79,12 +92,12 @@ const TopTracksScreen = ({
         )}
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
-          
+
           {/* Banner */}
           <View style={localStyles.bannerContainer}>
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800' }} 
-              style={localStyles.bannerImage} 
+            <Image
+              source={{ uri: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800' }}
+              style={localStyles.bannerImage}
             />
             <View style={localStyles.bannerOverlay}>
               <View>
@@ -98,8 +111,8 @@ const TopTracksScreen = ({
           <View style={localStyles.listSection}>
             {topTracks.map((item: any, index: number) => {
               return (
-                <TouchableOpacity 
-                  key={item.id} 
+                <TouchableOpacity
+                  key={item.id}
                   style={localStyles.trackItem}
                   onPress={() => navigateToPlayer(item.id)}
                 >
@@ -126,25 +139,25 @@ const TopTracksScreen = ({
 const localStyles = StyleSheet.create({
   bannerContainer: { padding: 16, position: 'relative' },
   bannerImage: { width: '100%', height: 200, borderRadius: 20 },
-  bannerOverlay: { 
-    position: 'absolute', 
-    bottom: 30, 
-    left: 30, 
-    right: 30, 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center' 
+  bannerOverlay: {
+    position: 'absolute',
+    bottom: 30,
+    left: 30,
+    right: 30,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
   },
-  bannerMainTitle: { color: '#0CD2D1', fontSize: 28, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 10, textShadowOffset: {width: 1, height: 2} },
+  bannerMainTitle: { color: '#0CD2D1', fontSize: 28, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 10, textShadowOffset: { width: 1, height: 2 } },
   bannerSubTitle: { color: '#FFF', fontSize: 16, marginTop: 4, fontWeight: '600' },
 
   listSection: { paddingHorizontal: 16, marginTop: 10 },
-  trackItem: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    paddingVertical: 12, 
-    borderBottomWidth: 0.5, 
-    borderBottomColor: 'rgba(255,255,255,0.05)' 
+  trackItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(255,255,255,0.05)'
   },
   trackIndex: { color: '#0CD2D1', width: 30, fontSize: 14, fontWeight: 'bold' },
   trackThumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },

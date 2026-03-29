@@ -53,12 +53,25 @@ const ArtistScreen = ({
 
 
       <View style={{ flex: 1 }}>
-        {/* --- Menu Overlay Đồng Bộ --- */}
         {isMenuOpen && (
           <View style={styles.verticalMenuContainer}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {tabs.map((tab: string) => {
                 const isActive = activeTab === tab;
+                
+                let iconName: any = "radio-button-off";
+                switch (tab) {
+                  case 'Discover': iconName = isActive ? 'compass' : 'compass-outline'; break;
+                  case 'Albums': iconName = isActive ? 'albums' : 'albums-outline'; break;
+                  case 'Artist': iconName = isActive ? 'person' : 'person-outline'; break;
+                  case 'Genre': iconName = isActive ? 'musical-notes' : 'musical-notes-outline'; break;
+                  case 'Top Tracks': iconName = isActive ? 'flame' : 'flame-outline'; break;
+                  case 'Download': iconName = isActive ? 'cloud-download' : 'cloud-download-outline'; break;
+                  case 'Favourites': iconName = isActive ? 'heart' : 'heart-outline'; break;
+                  case 'History': iconName = isActive ? 'time' : 'time-outline'; break;
+                  default: iconName = isActive ? 'radio-button-on' : 'radio-button-off';
+                }
+
                 return (
                   <TouchableOpacity
                     key={tab}
@@ -66,9 +79,9 @@ const ArtistScreen = ({
                     style={[styles.verticalTabItem, isActive && styles.verticalTabActive]}
                   >
                     <Ionicons
-                      name={isActive ? "radio-button-on" : "radio-button-off"}
-                      size={18}
-                      color={isActive ? "#0CD2D1" : "#6E7480"}
+                      name={iconName}
+                      size={20}
+                      color={isActive ? "#0CD2D1" : "#8E97A6"}
                       style={{ marginRight: 15 }}
                     />
                     <Text style={[styles.verticalTabText, isActive && styles.verticalTabTextActive]}>

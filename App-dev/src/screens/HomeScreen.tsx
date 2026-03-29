@@ -19,11 +19,11 @@ import { styles } from '../styles';
 import { AppFooter } from '../components/AppFooter';
 import { TopNavBar } from '../components/TopNavBar';
 
-const HomeScreen = ({ 
+const HomeScreen = ({
   audio, activeTab, setActiveTab, isMenuOpen, toggleMenu, setCurrentScreen,
   handleBack,
-  currentScreen, tabs, 
-  handleTabPress, handleOpenAuth, handleLogout, currentUser, handleOpenSearch, 
+  currentScreen, tabs,
+  handleTabPress, handleOpenAuth, handleLogout, currentUser, handleOpenSearch,
   recentlyPlayedIds, playCounts, handleOpenTrackOptions, handleOpenAlbumDetail, handleOpenGenreDetail,
   dynamicPlaylist, firestoreSongs, firestoreAlbums
 }: any) => {
@@ -54,8 +54,8 @@ const HomeScreen = ({
     }
   };
 
-  const newReleases = firestoreSongs?.length > 0 
-    ? [...firestoreSongs, ...PLAYLIST].slice(0, 10) 
+  const newReleases = firestoreSongs?.length > 0
+    ? [...firestoreSongs, ...PLAYLIST].slice(0, 10)
     : [...PLAYLIST].reverse().slice(0, 10);
 
   return (
@@ -63,7 +63,7 @@ const HomeScreen = ({
       <StatusBar barStyle="light-content" />
 
       {/* --- Header --- */}
-      <TopNavBar setCurrentScreen={setCurrentScreen} handleBack={handleBack} currentScreen={currentScreen} 
+      <TopNavBar setCurrentScreen={setCurrentScreen} handleBack={handleBack} currentScreen={currentScreen}
         handleOpenSearch={handleOpenSearch}
         currentUser={currentUser}
         handleLogout={handleLogout}
@@ -73,12 +73,25 @@ const HomeScreen = ({
       />
 
       <View style={{ flex: 1 }}>
-        {/* --- Menu Overlay --- */}
         {isMenuOpen && (
           <View style={styles.verticalMenuContainer}>
             <ScrollView showsVerticalScrollIndicator={false}>
               {tabs.map((tab: string) => {
                 const isActive = activeTab === tab;
+                
+                let iconName: any = "radio-button-off";
+                switch (tab) {
+                  case 'Discover': iconName = isActive ? 'compass' : 'compass-outline'; break;
+                  case 'Albums': iconName = isActive ? 'albums' : 'albums-outline'; break;
+                  case 'Artist': iconName = isActive ? 'person' : 'person-outline'; break;
+                  case 'Genre': iconName = isActive ? 'musical-notes' : 'musical-notes-outline'; break;
+                  case 'Top Tracks': iconName = isActive ? 'flame' : 'flame-outline'; break;
+                  case 'Download': iconName = isActive ? 'cloud-download' : 'cloud-download-outline'; break;
+                  case 'Favourites': iconName = isActive ? 'heart' : 'heart-outline'; break;
+                  case 'History': iconName = isActive ? 'time' : 'time-outline'; break;
+                  default: iconName = isActive ? 'radio-button-on' : 'radio-button-off';
+                }
+
                 return (
                   <TouchableOpacity
                     key={tab}
@@ -86,9 +99,9 @@ const HomeScreen = ({
                     style={[styles.verticalTabItem, isActive && styles.verticalTabActive]}
                   >
                     <Ionicons
-                      name={isActive ? "radio-button-on" : "radio-button-off"}
-                      size={18}
-                      color={isActive ? "#0CD2D1" : "#6E7480"}
+                      name={iconName}
+                      size={20}
+                      color={isActive ? "#0CD2D1" : "#8E97A6"}
                       style={{ marginRight: 15 }}
                     />
                     <Text style={[styles.verticalTabText, isActive && styles.verticalTabTextActive]}>
@@ -227,8 +240,8 @@ const HomeScreen = ({
               contentContainerStyle={styles.horizontalScrollPadding}
             >
               {GENRES.map((genre: any, index: number) => (
-                <TouchableOpacity 
-                  key={genre.id} 
+                <TouchableOpacity
+                  key={genre.id}
                   style={[styles.recentCard, { width: 120 }]}
                   onPress={() => handleOpenGenreDetail(genre)}
                 >

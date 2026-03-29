@@ -6,7 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { auth, db } from '../../firebaseConfig';
 import {
   createUserWithEmailAndPassword,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  GoogleAuthProvider,
+  signInWithPopup
 } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { styles } from '../styles';
@@ -22,6 +25,7 @@ export interface UserData {
   uid?: string;
   email: string | null;
   displayName: string | null;
+  photoURL?: string | null;
   createdAt?: string;
   [key: string]: any;
 }
@@ -35,8 +39,10 @@ const getErrorMessage = (errorCode: string): string => {
     'auth/user-not-found': 'Sai tài khoản hoặc mật khẩu.',
     'auth/invalid-credential': 'Sai tài khoản hoặc mật khẩu.',
     'auth/weak-password': 'Mật khẩu quá yếu (cần tối thiểu 6 ký tự).',
+    'auth/missing-email': 'Vui lòng cung cấp email hợp lệ.',
+    'auth/too-many-requests': 'Đăng nhập thất bại quá nhiều lần. Bạn hãy thử lại sau.',
   };
-  return errorMap[errorCode] || 'Đã có lỗi xảy ra.';
+  return errorMap[errorCode] || '';
 };
 
 // --- Components ---
@@ -56,6 +62,7 @@ const AuthInput = ({
 
 const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess }) => {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [isForgotPasswordMode, setIsForgotPasswordMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -63,6 +70,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
 
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const resetForm = () => {
     setEmail('');
@@ -70,6 +78,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
     setName('');
     setConfirmPassword('');
     setSuccessMessage('');
+    setErrorMessage('');
+    setIsForgotPasswordMode(false);
   };
 
   const closeModal = () => {
@@ -78,17 +88,19 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
   };
 
   const validateInput = (): boolean => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ Email và Mật khẩu.');
+    setErrorMessage('');
+    const formattedEmail = email.trim();
+    if (!formattedEmail || !password.trim()) {
+      setErrorMessage('Vui lòng nhập đầy đủ Email và Mật khẩu.');
       return false;
     }
     if (isRegisterMode) {
       if (!name.trim()) {
-        Alert.alert('Lỗi', 'Vui lòng nhập tên của bạn.');
+        setErrorMessage('Vui lòng nhập tên của bạn.');
         return false;
       }
       if (password !== confirmPassword) {
-        Alert.alert('Lỗi', 'Mật khẩu xác nhận không khớp.');
+        setErrorMessage('Mật khẩu xác nhận không khớp.');
         return false;
       }
     }
@@ -96,12 +108,13 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
   };
 
   const handleRegister = async (): Promise<UserData> => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const formattedEmail = email.trim();
+    const userCredential = await createUserWithEmailAndPassword(auth, formattedEmail, password);
     const user = userCredential.user;
 
     const userData: UserData = {
       displayName: name,
-      email: email,
+      email: formattedEmail,
       uid: user.uid,
       createdAt: new Date().toISOString(),
     };
@@ -112,7 +125,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
   };
 
   const handleLogin = async (): Promise<UserData> => {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const formattedEmail = email.trim();
+    const userCredential = await signInWithEmailAndPassword(auth, formattedEmail, password);
     const user = userCredential.user;
 
     const userDoc = await getDoc(doc(db, 'users', user.uid));
@@ -136,6 +150,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
     if (!validateInput()) return;
 
     setLoading(true);
+    setErrorMessage('');
     try {
       const userData = isRegisterMode
         ? await handleRegister()
@@ -147,7 +162,74 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
       }, 1500);
     } catch (error: any) {
       console.log('Auth Error:', error);
-      Alert.alert('Thất bại', getErrorMessage(error?.code || ''));
+      const msg = getErrorMessage(error?.code || '');
+      setErrorMessage(msg || 'Sai tài khoản hoặc mật khẩu.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setErrorMessage('');
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      let finalUserData: UserData = {
+        uid: user.uid,
+        displayName: user.displayName || 'Google User',
+        email: user.email,
+        photoURL: user.photoURL,
+        createdAt: new Date().toISOString()
+      };
+
+      if (!userDoc.exists()) {
+        await setDoc(doc(db, 'users', user.uid), finalUserData);
+      } else {
+        finalUserData = { ...userDoc.data(), uid: user.uid } as UserData;
+      }
+
+      setSuccessMessage(`Chào mừng ${finalUserData.displayName}!`);
+      setTimeout(() => {
+        onLoginSuccess(finalUserData);
+        closeModal();
+      }, 1500);
+
+    } catch (error: any) {
+      console.log('Google Auth Error:', error);
+      if (error.code === 'auth/popup-blocked') {
+        setErrorMessage('🔴 Trình duyệt chặn Popup. Bạn hãy mở khóa Pop-up ở góc phải thanh địa chỉ nhé!');
+      } else if (error.code === 'auth/operation-not-allowed') {
+        setErrorMessage('🔴 Google Auth chưa được bật trên Firebase Console.');
+      } else {
+        setErrorMessage('Đăng nhập Google thất bại: ' + error.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    const formattedEmail = email.trim();
+    if (!formattedEmail) {
+      setErrorMessage('Vui lòng nhập email của bạn.');
+      return;
+    }
+    setLoading(true);
+    setErrorMessage('');
+    try {
+      await sendPasswordResetEmail(auth, formattedEmail);
+      setSuccessMessage('Đã gửi email khôi phục! Bạn hãy kiểm tra hộp thư (cả mục Spam nhé).');
+      // Chờ 5 giây để người dùng đọc thông báo trước khi quay lại màn hình Login
+      setTimeout(() => {
+        setIsForgotPasswordMode(false);
+        setSuccessMessage('');
+      }, 5000);
+    } catch (error: any) {
+      setErrorMessage(getErrorMessage(error?.code || '') || 'Không gửi được email.');
     } finally {
       setLoading(false);
     }
@@ -155,6 +237,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
 
   const toggleMode = () => {
     setIsRegisterMode((prev) => !prev);
+    setIsForgotPasswordMode(false);
     resetForm();
   };
 
@@ -175,23 +258,48 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
             </TouchableOpacity>
 
           <Text style={styles.modalTitle}>
-            {isRegisterMode ? 'Register / Sign Up' : 'Login / Sign In'}
+            {isForgotPasswordMode ? 'Forgot Password / Lấy lại Mật khẩu' : isRegisterMode ? 'Register / Sign Up' : 'Login / Sign In'}
           </Text>
+
+          {errorMessage ? (
+            <View style={inlineStyles.errorContainer}>
+              <Ionicons name="alert-circle" size={18} color="#f44336" style={{ marginRight: 6 }} />
+              <Text style={inlineStyles.errorText}>{errorMessage}</Text>
+            </View>
+          ) : null}
 
           {successMessage ? (
             <View style={inlineStyles.successContainer}>
               <Ionicons name="checkmark-circle" size={40} color="#4CAF50" style={inlineStyles.successIcon} />
               <Text style={inlineStyles.successText}>{successMessage}</Text>
             </View>
+          ) : isForgotPasswordMode ? (
+            <>
+              <Text style={{ color: '#A0A4AB', marginBottom: 20, textAlign: 'center' }}>
+                Nhập email của bạn để đặt lại mật khẩu.
+              </Text>
+              <AuthInput
+                icon="mail-outline"
+                placeholder="Enter Your Email"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                style={[styles.modalSubmitBtn, loading && inlineStyles.disabledBtn]}
+                onPress={handleForgotPassword}
+                disabled={loading}
+              >
+                {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.modalSubmitText}>Gửi Email Đặt Lại</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setIsForgotPasswordMode(false)}>
+                <Text style={styles.switchAuthText}>Quay lại <Text style={inlineStyles.highlightText}>Đăng nhập</Text></Text>
+              </TouchableOpacity>
+            </>
           ) : (
             <>
               {isRegisterMode && (
-                <AuthInput
-                  icon="person-outline"
-                  placeholder="Enter Your Name"
-                  value={name}
-                  onChangeText={setName}
-                />
+                <AuthInput icon="person-outline" placeholder="Enter Your Name" value={name} onChangeText={setName} />
               )}
 
               <AuthInput
@@ -200,7 +308,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
                 value={email}
                 onChangeText={setEmail}
                 autoCapitalize="none"
-                keyboardType="email-address"
               />
 
               <AuthInput
@@ -212,35 +319,44 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
               />
 
               {isRegisterMode && (
-                <AuthInput
-                  icon="lock-closed-outline"
-                  placeholder="Confirm Password"
-                  secureTextEntry
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                />
+                <AuthInput icon="lock-closed-outline" placeholder="Confirm Password" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} />
+              )}
+
+              {!isRegisterMode && (
+                <TouchableOpacity onPress={() => {
+                  setIsForgotPasswordMode(true);
+                  setErrorMessage('');
+                  }}>
+                  <Text style={{ color: '#A0A4AB', marginTop: 10, alignSelf: 'flex-end', fontSize: 13 }}>Quên mật khẩu?</Text>
+                </TouchableOpacity>
               )}
 
               <TouchableOpacity
-                style={[styles.modalSubmitBtn, loading && inlineStyles.disabledBtn]}
+                style={[styles.modalSubmitBtn, loading && inlineStyles.disabledBtn, { marginTop: 20 }]}
                 onPress={handleAuth}
                 disabled={loading}
               >
-                {loading ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.modalSubmitText}>
-                    {isRegisterMode ? 'Register Now' : 'Login Now'}
-                  </Text>
-                )}
+                {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.modalSubmitText}>{isRegisterMode ? 'Register Now' : 'Login Now'}</Text>}
               </TouchableOpacity>
+
+              {!isRegisterMode && (
+                <>
+                  <View style={inlineStyles.dividerContainer}><View style={inlineStyles.dividerLine} /><Text style={inlineStyles.dividerText}>OR</Text><View style={inlineStyles.dividerLine} /></View>
+                  <TouchableOpacity
+                    style={[styles.modalSubmitBtn, { backgroundColor: '#FFF', marginTop: 15, flexDirection: 'row' }]}
+                    onPress={handleGoogleLogin}
+                    disabled={loading}
+                  >
+                    <Ionicons name="logo-google" size={20} color="#EA4335" style={{ marginRight: 10 }} />
+                    <Text style={[styles.modalSubmitText, { color: '#000' }]}>Sign in with Google</Text>
+                  </TouchableOpacity>
+                </>
+              )}
 
               <TouchableOpacity onPress={toggleMode}>
                 <Text style={styles.switchAuthText}>
                   {isRegisterMode ? 'Already Have An Account? ' : "Don't have an account? "}
-                  <Text style={inlineStyles.highlightText}>
-                    {isRegisterMode ? 'Login Here' : 'Register Here'}
-                  </Text>
+                  <Text style={inlineStyles.highlightText}>{isRegisterMode ? 'Login Here' : 'Register Here'}</Text>
                 </Text>
               </TouchableOpacity>
             </>
@@ -251,21 +367,17 @@ const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginSuccess 
   );
 };
 
-// Using inline styles for parts not in styles.js/ts to avoid modifying multiple files unnecessarily, but organized cleanly.
 const inlineStyles = {
-  successContainer: {
-    backgroundColor: 'rgba(76, 175, 80, 0.2)',
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 20,
-    alignItems: 'center' as const,
-    borderColor: '#4CAF50',
-    borderWidth: 1
-  },
+  successContainer: { backgroundColor: 'rgba(76, 175, 80, 0.2)', padding: 15, borderRadius: 8, marginBottom: 20, alignItems: 'center' as const, borderColor: '#4CAF50', borderWidth: 1 },
   successIcon: { marginBottom: 10 },
   successText: { color: '#4CAF50', fontWeight: 'bold' as const, fontSize: 16 },
+  errorContainer: { backgroundColor: 'rgba(244, 67, 54, 0.1)', padding: 10, borderRadius: 8, marginBottom: 15, flexDirection: 'row' as const, alignItems: 'center' as const, borderColor: '#f44336', borderWidth: 1 },
+  errorText: { color: '#f44336', fontWeight: 'bold' as const, fontSize: 14, flexShrink: 1 },
   disabledBtn: { opacity: 0.7 },
-  highlightText: { color: '#FFF', fontWeight: 'bold' as const }
+  highlightText: { color: '#FFF', fontWeight: 'bold' as const },
+  dividerContainer: { flexDirection: 'row' as const, alignItems: 'center' as const, marginVertical: 15 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
+  dividerText: { color: '#6E7480', paddingHorizontal: 10, fontSize: 12 }
 };
 
 export default AuthModal;

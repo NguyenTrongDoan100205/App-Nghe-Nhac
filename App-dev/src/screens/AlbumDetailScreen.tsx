@@ -11,6 +11,7 @@ import { AppFooter } from '../components/AppFooter';
 const AlbumDetailScreen = ({ selectedAlbum, setCurrentScreen, audio, toggleHeart, likedSongs, handleBack, dynamicPlaylist }: any) => {
   const { handlePlayTrack } = audio;
 
+  // Xử lý chuyển sang màn hình phát nhạc khi chọn bài hát
   const navigateToPlayer = (trackId: string) => {
     const index = dynamicPlaylist.findIndex((t: any) => t.id === trackId);
     if (index !== -1) {
@@ -19,9 +20,10 @@ const AlbumDetailScreen = ({ selectedAlbum, setCurrentScreen, audio, toggleHeart
     }
   };
 
-  // Lọc lấy các bài hát theo Album (cho mock: fallback lấy 5 bài ngẫu nhiên từ server)
+  // Lọc lấy bài hát của nghệ sĩ cùng tên với album (tối đa 5 bài)
   const albumTracks = dynamicPlaylist.filter((track: any) => track.artist === selectedAlbum?.artist).slice(0, 5);
-  // Nếu không đủ thì fallback
+  
+  // Mặc định lấy 5 bài ngẫu nhiên đầu tiên nếu không có bài nào khớp để hiển thị UI
   const finalTracks = albumTracks.length > 0 ? albumTracks : dynamicPlaylist.slice(0, 5);
 
   return (
@@ -41,9 +43,12 @@ const AlbumDetailScreen = ({ selectedAlbum, setCurrentScreen, audio, toggleHeart
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
 
-        {/* Banner */}
+        {/* Banner (Ảnh bìa & nút Play) */}
         <View style={localStyles.banner}>
-          <Image source={{ uri: selectedAlbum?.artwork || 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800' }} style={localStyles.bannerImage} />
+          <Image
+            source={{ uri: selectedAlbum?.artwork || 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800' }}
+            style={localStyles.bannerImage}
+          />
           <Text style={localStyles.bannerTitle}>{selectedAlbum?.title}</Text>
           <Text style={localStyles.bannerSubTitle}>{selectedAlbum?.artist} • {finalTracks.length} tracks</Text>
 
@@ -56,6 +61,7 @@ const AlbumDetailScreen = ({ selectedAlbum, setCurrentScreen, audio, toggleHeart
         <View style={localStyles.tracksSection}>
           {finalTracks.map((item: any, index: number) => {
             const isLiked = likedSongs[item.id];
+
             return (
               <TouchableOpacity
                 key={item.id}
@@ -63,6 +69,7 @@ const AlbumDetailScreen = ({ selectedAlbum, setCurrentScreen, audio, toggleHeart
                 onPress={() => navigateToPlayer(item.id)}
               >
                 <Text style={localStyles.trackIndex}>{(index + 1).toString().padStart(2, '0')}</Text>
+
                 <View style={localStyles.trackInfo}>
                   <Text style={localStyles.trackTitle} numberOfLines={1}>{item.title}</Text>
                   <Text style={localStyles.trackArtist}>{item.artist}</Text>

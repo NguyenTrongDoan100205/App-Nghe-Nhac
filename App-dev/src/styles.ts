@@ -263,42 +263,44 @@ export const styles = StyleSheet.create({
   // --- SIDEBAR / MENU DỌC ---
   verticalMenuContainer: {
     position: 'absolute',
-    top: 60,
-    left: 0,
-    right: 0,
-    backgroundColor: '#1E2333',
+    top: 70, // Đẩy xuống một chút để cách top navbar
+    left: 16,
+    right: 16, // Biến nó thành một floating box thay vì dính lề
+    backgroundColor: 'rgba(26, 33, 48, 0.98)', // Nền tối hơi trong suốt
     zIndex: 5000,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    maxHeight: 450, 
-    elevation: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 24, // Bo góc mạnh hơn cho cảm giác hiện đại
+    maxHeight: 520, 
+    elevation: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 15 },
+    shadowOpacity: 0.6,
+    shadowRadius: 25,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)', // Viền mờ (glassmorphism feel)
   },
   verticalTabItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2A2F3E',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 6,
+    borderRadius: 14,
   },
   verticalTabActive: {
-    backgroundColor: 'rgba(12, 210, 209, 0.1)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(12, 210, 209, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(12, 210, 209, 0.3)',
   },
   verticalTabText: {
-    color: '#A0A4AB',
-    fontSize: 16,
+    color: '#8E97A6',
+    fontSize: 15,
     fontWeight: '600',
   },
   verticalTabTextActive: {
     color: '#0CD2D1',
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
 
   // --- HERO SECTION ---
